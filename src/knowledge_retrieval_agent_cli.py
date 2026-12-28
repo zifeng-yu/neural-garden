@@ -1,4 +1,4 @@
-"""知识检索Agent：向量检索知识单元，再读取chunk核对原文与引用。"""
+"""知识检索 Agent，可选择检索方式并读取原文分块核对出处。"""
 
 import argparse
 import logging

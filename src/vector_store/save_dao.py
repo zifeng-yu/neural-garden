@@ -29,9 +29,8 @@ class KnowledgeUnitMetadata:
 
 @dataclass
 class KnowledgeUnitDTO:
-    """concept结构体"""
+    """知识单元的 ID、向量、检索文本和来源信息。"""
 
-    # chunk_know_id
     id: str
     embedding: list[float]
     text: str
@@ -51,9 +50,8 @@ def save_knowlege(knowledgeUnitDTO: KnowledgeUnitDTO):
 
 @dataclass
 class ConceptDTO:
-    """concept结构体"""
+    """以规范概念名称的哈希为 ID 保存概念向量。"""
 
-    # hash(normalized_concept)
     id: str
     embedding: list[float]
     normalized_concept: str

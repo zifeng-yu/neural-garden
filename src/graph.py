@@ -1,9 +1,4 @@
-"""
-构建知识图
-1. 获取文档
-2. 构建图
-3. 查询
-"""
+"""从 SQLite 构建概念图。直接运行时绘制 PNG、记录统计并遍历示例节点。"""
 
 import logging
 from typing import Any
@@ -54,7 +49,7 @@ if __name__ == "__main__":
         graph_png(knowledge_graph)
         log_stats(knowledge_graph)
 
-    # 以下为test
+    # 示例遍历依赖文档 ID 1～6，且第一篇文档至少有一个概念。
     if knowledge_graph is not None:
         count = 0
         for u, v in knowledge_graph.edges():
@@ -117,34 +112,3 @@ if __name__ == "__main__":
                 queue.append((next_node, new_path))
 
         logger.info([x for x in result if len(x) > 2])
-
-        # for title in titles:
-        #     hash_value = hash(title)
-        #     doc_hava_concepts = list(knowledge_graph.successors(hash_value))
-        #     # logger.info(f"{title} 拥有的概念：{doc_hava_concepts}")
-        #     # 文档 -> 概念 遍历
-        #     for concept in doc_hava_concepts:
-        #         search_result = search(knowledge_graph, concept, 10)
-        #         # logger.info(f"{concept}能走到的概念集合:{search_result}")
-        #         # 文档 -> 概念 -> 概念 遍历
-        #         for dict in search_result:
-        #             # 概念 <- 文档
-        #             docs = knowledge_graph.predecessors(dict["id"])
-        #             related_docs = []
-        #             for doc in docs:
-        #                 if (
-        #                     knowledge_graph.nodes[doc].get(NodeAttribute.TYPE.value)
-        #                     == NodeType.DOCUMENT.value
-        #                 ):
-        #                     if (
-        #                         knowledge_graph.nodes[doc].get(
-        #                             NodeAttribute.TITLE.value
-        #                         )
-        #                         != title
-        #                     ):
-        #                         related_docs.append(
-        #                             knowledge_graph.nodes[doc].get(
-        #                                 NodeAttribute.TITLE.value
-        #                             )
-        #                         )
-        #             logger.info(f"{title} -> {concept} <- docs {related_docs}")

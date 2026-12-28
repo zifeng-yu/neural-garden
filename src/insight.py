@@ -93,7 +93,7 @@ class InsightEmbeddingTextDTO:
     relation_concepts: list[str]
 
     def to_embedding_text(self) -> str:
-        """生成用于向量化的文本（标题 + 摘要 + 关键词）"""
+        """拼接洞察标题、正文、行动项和关联概念，供向量化使用。"""
         return (
             f"{self.title}。{self.content}。行动项：{', '.join(self.action_items)}。"
             f"关联概念:{', '.join(self.relation_concepts)}"

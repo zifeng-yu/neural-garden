@@ -15,10 +15,9 @@ def get_embedding(text: str) -> list[float] | None:
 
     Args:
         text: 输入文本
-        api_key: DashScope API Key
 
     Returns:
-        向量列表（float）
+        返回浮点向量，调用失败或未配置密钥时返回 None。
     """
     with index_stage(
         logger, "embedding", model=EMBEDDING_MODEL, chars=len(text)

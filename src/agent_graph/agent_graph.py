@@ -46,7 +46,7 @@ def build_graph(model_with_tools, tools, *, system_prompt: str, checkpointer=Non
         finish_reason = meta.get("finish_reason") or meta.get("stop_reason")
         if finish_reason in ("length", "max_tokens", "content_filter"):
             raise ValueError(f"模型生成未正常完成：{finish_reason}")
-        # 3. 仅返moch回新增AIMessage，以及加1后的model_calls。
+        # 只返回新增消息，由 MessagesState 合并历史记录。
         return {
             "messages": [reply],
             "model_calls": state.get("model_calls", 0) + 1,

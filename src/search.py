@@ -1,4 +1,4 @@
-"""统一检索入口：选择向量、BM25或混合模式，返回候选，不生成回答。"""
+"""统一检索入口，支持向量、BM25、混合和图检索，可选图增强。"""
 
 import argparse
 import json
@@ -37,7 +37,6 @@ def search(
         raise ValueError(f"retrieval_mode 必须是 {', '.join(RETRIEVAL_MODES)}")
     query = query.strip()
     if retrieval_mode == "graph":
-        # 目前每次都会生成一次图 数据量大后需要更改
         return graph_search_by_query(
             query,
             build_concept_graph(),
@@ -67,7 +66,6 @@ def search(
         )
     if not use_graph:
         return search_result
-    # 目前每次都会生成一次图 数据量大后需要更改
     return graph_search_by_hits(
         build_concept_graph(),
         search_result,
