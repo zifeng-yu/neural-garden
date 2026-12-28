@@ -1,12 +1,5 @@
 """
-重试工具模块（增强版）
-
-支持功能：
-- 可配置重试次数
-- 指数退避延迟（Exponential Backoff）
-- 超时控制
-- 异常类型过滤（只重试特定异常）
-- 详细日志记录
+按异常类型重试，支持固定间隔或指数退避。单次调用的超时由调用方控制。
 """
 
 import logging
@@ -25,10 +18,10 @@ def retry(
     success_callback=None,
 ):
     """
-    重试装饰器（支持指数退避、超时、异常过滤）
+    重试装饰器（支持指数退避和异常过滤）
 
     Args:
-        times: 重试次数（默认 3 次，即最多调用 times 次）
+        times: 包含首次调用的最大尝试次数，默认 3 次
         delay: 初始延迟秒数（默认 1 秒）
         backoff: 退避倍数（默认 2，即延迟序列：1s, 2s, 4s, 8s...）
         exceptions: 需要重试的异常类型元组（默认所有异常）
@@ -39,7 +32,7 @@ def retry(
         被装饰函数的返回值
 
     Raises:
-        最后一次重试仍失败时，抛出原始异常
+        最后一次尝试仍失败时，抛出原始异常
 
     示例:
         @retry(times=3, delay=1.0, backoff=2.0)
@@ -50,7 +43,7 @@ def retry(
             times=5,
             delay=0.5,
             backoff=2.0,
-            exceptions=(NetworkError, TimeoutError),
+            exceptions=(ConnectionError, TimeoutError),
         )
         def fetch_data():
             pass
@@ -89,10 +82,10 @@ def retry(
                     total_time += elapsed
 
                     if attempt == times:
-                        # 最后一次重试仍失败
+                        # 最后一次尝试仍失败
                         logger.error(
-                            f"[重试] {func.__name__} 失败，已重试 {times} 次，"
-                            f"总耗时 {total_time:.2f}s,"
+                            f"[重试] {func.__name__} 失败，共尝试 {times} 次，"
+                            f"累计调用耗时 {total_time:.2f}s,"
                             f"最终错误：{type(e).__name__}: {e}"
                         )
                         raise
@@ -133,7 +126,7 @@ def retry_with_fixed_delay(
     使用固定的重试延迟，不指数退避
 
     Args:
-        times: 重试次数
+        times: 包含首次调用的最大尝试次数
         delay: 固定延迟秒数
         exceptions: 需要重试的异常类型
 
@@ -147,9 +140,7 @@ def retry_with_fixed_delay(
 
 def no_retry(func):
     """
-    禁用重试的装饰器（用于明确不需要重试的函数）
-
-    这是一个标记装饰器，用于代码审查和静态分析
+    添加 _no_retry 标记供审查使用。该标记不会改变其他装饰器的执行。
     """
     func._no_retry = True
     return func

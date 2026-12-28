@@ -1,11 +1,5 @@
 """
-DashScope LLM 调用封装（带重试机制）
-
-支持：
-- 自动重试（指数退避）
-- 超时控制
-- 异常分类（可重试 vs 不可重试）
-- 详细日志
+DashScope 模型调用。按配置重试 LLMException，单次请求沿用 SDK 超时设置。
 """
 
 import json
@@ -62,7 +56,7 @@ def _on_retry(retry_count: int, exception: Exception, next_delay: float):
 
 def _on_success(result: Any, total_time: float):
     """成功回调函数"""
-    logger.debug(f"[LLM 调用] 成功，总耗时 {total_time:.2f}s")
+    logger.debug(f"[LLM 调用] 成功，累计调用耗时 {total_time:.2f}s")
 
 
 # 重试装饰器配置
@@ -128,6 +122,7 @@ def generate(
 
     Raises:
         LLMException: 达到配置的最大尝试次数后仍失败
+        RuntimeError: 缺少 API_KEY 或收到不可重试的错误响应
 
     示例:
         # 简单调用

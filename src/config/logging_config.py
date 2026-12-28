@@ -15,12 +15,7 @@ def setup_logging(
     *,
     console_stream: str = "ext://sys.stdout",
 ):
-    """
-    生产级日志配置
-    - 控制台输出(INFO 及以上)
-    - 滚动文件(DEBUG 及以上,10MB * 10 个备份）
-    - 支持按模块单独控制级别
-    """
+    """按项目配置设置根日志级别、控制台输出和普通及错误日志轮转。"""
     log_path = Path(LOG_DIRECTORY)
 
     log_path.mkdir(parents=True, exist_ok=True)
@@ -68,24 +63,6 @@ def setup_logging(
                 "encoding": "utf-8",
             },
         },
-        # "loggers": {
-        #     # ========== 按模块控制级别 ==========
-        #     # 示例：让某个模块只输出 WARNING 及以上
-        #     "app.service": {
-        #         "level": "WARNING",
-        #         "handlers": ["console", "file", "error_file"],
-        #         "propagate": False,  # 不向上传递，避免重复打印
-        #     },
-        #     "app.api": {
-        #         "level": "DEBUG",
-        #         "handlers": ["console", "file", "error_file"],
-        #         "propagate": False,
-        #     },
-        #     # 第三方库降噪（非常常用）
-        #     "urllib3": {"level": "WARNING", "propagate": False},
-        #     "requests": {"level": "WARNING", "propagate": False},
-        #     "asyncio": {"level": "WARNING", "propagate": False},
-        # },
         "root": {
             "level": LOG_LEVEL.upper(),  # 全局默认级别
             "handlers": ["console", "file", "error_file"],
