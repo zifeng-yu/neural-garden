@@ -55,6 +55,7 @@ Thumbs.db
 
 # 现行接口文档随代码维护，个人资料、历史需求和学习笔记留在本机
 /docs/*
+!/docs/entrypoints.svg
 !/docs/BACKEND-API-PLAN-V5.md
 !/docs/FRONTEND-API-INTEGRATION-V5.md
 !/docs/fastapi-api-guide.md

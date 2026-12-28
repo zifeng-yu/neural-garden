@@ -2,7 +2,25 @@
 
 个人 Markdown 知识库。可以在网页里搜索、阅读原文、核对回答引用和探索概念关系，也可以从命令行、LangGraph Agent 或本地 MCP 客户端使用同一批资料。
 
-[本地启动](#本地启动) · [建库与更新](#建库与更新) · [命令行](#命令行) · [检索与问答](#检索与问答) · [HTTP 接口](#http-接口) · [前端说明](frontend/README.md) · [表结构](表结构设计.md) · [评估记录](evaluation/README.md)
+[功能入口图](#功能入口图) · [本地启动](#本地启动) · [建库与更新](#建库与更新) · [命令行](#命令行) · [检索与问答](#检索与问答) · [HTTP 接口](#http-接口) · [前端说明](frontend/README.md) · [表结构](表结构设计.md) · [评估记录](evaluation/README.md)
+
+## 功能入口图
+
+[![Neural Garden 功能入口。导入 Markdown、同步 Elasticsearch、启动 API 后打开网页。下方按网页服务、命令行和 Python 调用列出各项功能。](docs/entrypoints.svg)](docs/entrypoints.svg)
+
+<details>
+<summary>按功能查找启动命令、页面和接口</summary>
+
+| 入口 | 使用方式 |
+|---|---|
+| 浏览器 | [启动网页](#启动网页) · [演示模式](frontend/README.md#启动) · [6 个页面及路由](frontend/README.md#页面与操作) |
+| FastAPI | [启动后端](#启动-api) · [14 个接口及请求方法](#http-接口) |
+| 建库与更新 | [导入 Markdown、同步 ES 并刷新图谱](#建库与更新) |
+| 日常工具 | [搜索、问答、绘图和洞察命令](#命令行) · [检索模式与参数](#检索与问答) |
+| Agent 与 MCP | [启动命令](#命令行) · [知识问答、指标查询和本地工具](#agent-与-mcp) |
+| Python | [检索](src/search.py) · [带引用问答](src/rag_answer.py) · [记录反馈](src/feedback.py) |
+
+</details>
 
 ## 本地启动
 
