@@ -8,14 +8,15 @@ from src.util.callDashscopellm import generate as fetchLLM
 logger = logging.getLogger(__name__)
 
 
-def extract_relations_from_text(text: str, concepts: list[str]) -> list[list] | None:
+def extract_relations_from_text(text: str, concepts: list[str]) -> list[list[str]]:
     """
     从文本中提取概念之间的关系
     Args:
         text:输入文本
         concepts:概念列表
     Returns:
-        关系列表 [(概念1,关系类型,概念2)...]
+        合法关系列表 [[概念1,关系类型,概念2]...]；非法项记录日志并跳过。
+        无合法关系时返回 []。API 调用异常仍向外传播。
     """
     sys_prompt = """
 你是一个知识图谱关系抽取助手。
@@ -84,17 +85,31 @@ source概念 -> target概念
     )
     logger.info(f"extract_relations_from_text return {data}")
     if not isinstance(data, list):
-        return None
+        logger.warning(
+            "Relation output skipped: expected a list; received %s",
+            type(data).__name__,
+        )
+        return []
 
-    for item in data:
+    valid_relations: list[list[str]] = []
+    for index, item in enumerate(data):
         if not isinstance(item, list):
-            return None
-        if len(item) != 3:
-            return None
-        if not all(isinstance(x, str) for x in item):
-            return None
+            reason = "expected a list"
+        elif len(item) != 3:
+            reason = f"expected 3 elements, received {len(item)}"
+        elif not all(isinstance(x, str) for x in item):
+            reason = "expected string elements"
+        else:
+            valid_relations.append(item)
+            continue
+        logger.warning(
+            "Relation item skipped: index=%s; reason=%s; item=%r",
+            index,
+            reason,
+            item,
+        )
 
-    return data
+    return valid_relations
 
 
 @dataclass

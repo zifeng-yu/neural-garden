@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 def documents_to_concepts(knowledgeUnit_title: str, chunk_content: str):
     """
-    提炼所有文档的概念
+    根据知识单元标题和当前原文分块提取概念。
     """
     if knowledgeUnit_title is None or chunk_content is None:
         return []
@@ -45,18 +45,14 @@ def documents_to_concepts(knowledgeUnit_title: str, chunk_content: str):
 def normalized_concept(
     insert_chunks: list[InsertChunk],
 ):
-    """概念文档外部归一化 使用向量检索,llm综合判断
-    args: 新概念，chunk
-    """
+    """通过向量检索和模型匹配跨文档概念，原地更新规范名与哈希。"""
     if not insert_chunks:
         return []
-    # 0. assembler
     concept_chunk_dict: defaultdict[str, list[str]] = defaultdict(list)
     for chunk in insert_chunks:
         for concept_x in chunk.concepts:
             concept_chunk_dict[concept_x.normalized_concept].append(chunk.content)
     concepts = [x for x in concept_chunk_dict]
-    # 1. 归一
     concept_normalized_dict = {}
     for concept_no, concept in enumerate(concepts, 1):
         with index_stage(
@@ -67,17 +63,16 @@ def normalized_concept(
             total_concepts=len(concepts),
             candidate_similarity_threshold=CONCEPT_SIMILARITY_THRESHOLD,
         ) as stats:
-            # 2. 向量相似度查询
             with index_stage(logger, "concept_candidate_search"):
                 concept_results_similarity = search_by_threshold_concept(query=concept)
             stats["candidates"] = len(concept_results_similarity or [])
             stats["llm_called"] = bool(concept_results_similarity)
             normalized_concept_result = concept
+            matched = False
             if concept_results_similarity:
-                # sqlite查询
+                # 只用能在 SQLite 中找到原文的候选进行模型匹配。
                 similarity_concepts = []
                 for x in concept_results_similarity:
-                    # 3. llm最后判断
                     query_by_normalized_concept_result = query_by_normalized_concept(
                         x.normalized_concept
                     )
@@ -97,22 +92,29 @@ def normalized_concept(
                         concept=(concept, concept_chunk_dict[concept]),
                         similarity_concepts=similarity_concepts,
                     )
-                if (
-                    max_similarity_concepts is not None
-                    and len(max_similarity_concepts) > 0
-                ):
+                candidate_names = {name for name, _ in similarity_concepts}
+                valid_result = isinstance(max_similarity_concepts, list) and all(
+                    isinstance(name, str) and name in candidate_names
+                    for name in max_similarity_concepts
+                )
+                if not valid_result:
+                    stats["invalid_match_result"] = True
+                    logger.warning(
+                        "Concept match rejected: concept=%s; expected a list of "
+                        "provided candidate names; retaining original concept",
+                        concept,
+                    )
+                elif max_similarity_concepts:
                     logger.info(
                         f"新增加概念 {concept} "
                         f"最相似概念 llm判断结果：{max_similarity_concepts}"
                     )
                     normalized_concept_result = max_similarity_concepts[0]
+                    matched = True
             stats["merged"] = normalized_concept_result != concept
-            stats["matched"] = (
-                bool(max_similarity_concepts) if concept_results_similarity else False
-            )
+            stats["matched"] = matched
             stats["normalized_concept"] = normalized_concept_result
             concept_normalized_dict[concept] = normalized_concept_result
-    # 2. 改变对象
     for insert in insert_chunks:
         for con in insert.concepts:
             con.normalized_concept = concept_normalized_dict.get(
@@ -153,7 +155,6 @@ def concept_clustering_in_document(insert_chunks: list[InsertChunk]):
     """文档内部概念归一"""
     if not insert_chunks:
         return
-    # 0. assembler
     concept_chunk_dict = defaultdict(list)
     for chunk in insert_chunks:
         for concept_x in chunk.concepts:
@@ -161,23 +162,19 @@ def concept_clustering_in_document(insert_chunks: list[InsertChunk]):
     concepts = [x for x in concept_chunk_dict]
     if not concepts:
         return
-    # 1. embedding
     concepts_embedding: list[list[float]] = []
     for e in concepts:
         get_embedding_result = get_embedding(e)
         if get_embedding_result is None:
             return
         concepts_embedding.append(get_embedding_result)
-    # 2. 相似度pairs 有可能阈值太高 返回为空
     concept_pairs = _find_similar_concept_pairs(concepts, concepts_embedding)
     logger.info(f"concept_pairs result {concept_pairs}")
     if not concept_pairs:
-        # 为空
         return
-    # 3. graph找寻连通分量
+    # 按相似概念的连通分量分组，再逐组判断哪些名称可以合并。
     concepts_connnected = _concept_paris_connected_components(concept_pairs)
     logger.info(f"concepts_connnected result {concepts_connnected}")
-    # 4. llm归一(聚集)
     concept_normalized_dict = {}
     for concept_nodes in concepts_connnected:
         conceptInChunkTexts: list[ConceptInChunkText] = []
@@ -193,7 +190,6 @@ def concept_clustering_in_document(insert_chunks: list[InsertChunk]):
                 concept_normalized_dict[y] = x.canonical
         for un in result.unmerged:
             concept_normalized_dict[un] = un
-    # 5. 改变对象
     for insert in insert_chunks:
         for con in insert.concepts:
             con.normalized_concept = concept_normalized_dict.get(
