@@ -12,4 +12,4 @@
 
 三份日志模型 qwen3.5-plus、temperature=0，使用旧版 query_usage_summary(metric, dates) 单工具。当前实现已重构为三个独立工具，历史模型调用不能作为新版 Agent 的选工具通过证据。
 
-2026-10-11 已执行当前 tests/test_feedback_tools.py 与 tests/test_feedback_analytics.py，共 27 项通过；默认 tests/ 共 179 项通过。这是离线工具/SQL 和功能测试，没有重跑真实模型 Agent。后续需对当前 src.usage_metrics_agent_cli 重新执行三个场景，并保存新版日志。
+2026-10-11 当次执行 tests/test_feedback_tools.py 与 tests/test_feedback_analytics.py，共 27 项通过；当时默认 tests/ 共 179 项通过。这是离线工具/SQL 和功能测试，没有重跑真实模型 Agent。后续需对当前 src.usage_metrics_agent_cli 重新执行三个场景，并保存新版日志。

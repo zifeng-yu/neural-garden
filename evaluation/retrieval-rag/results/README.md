@@ -20,6 +20,6 @@
 
 已记录问题：q03 三模式都遗漏“超过”；q04 已有足够 sources 却拒答；q02 vector 回答引用仅支持部分条件。默认保留 vector、提供 hybrid 可选是当时结论。
 
-原始审查中的旧代码路径、notes/hybrid-eval 路径和已迁移测试命令属于历史记录。当前评估路径以本目录及 ../datasets/ 为准；功能测试使用 tests/test_hybrid_search.py、tests/test_rag_answer.py、tests/test_api_contract.py、tests/test_api_answers.py。
+原始审查中的旧代码路径、notes/hybrid-eval 路径和已迁移测试命令属于历史记录。当前评估路径以本目录及 ../datasets/ 为准；混合检索与问答回归见 [混合检索测试](../../../tests/test_hybrid_search.py)和 [RAG 测试](../../../tests/test_rag_answer.py)。新增的[图检索测试](../../../tests/test_graph_search.py)和 [V5 接口测试](../../../tests/test_application_v5.py)独立于本批评估。
 
 历史脚本保存在 [archived-scripts/](archived-scripts/)，仅作实验实现存档：硬编码旧本机路径、加载时有副作用，不能按新目录直接运行。此次整理没有重新执行脚本或模型调用。后续需先重构路径和 main 入口，并为每次运行保存单独结果。
