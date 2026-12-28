@@ -12,7 +12,7 @@ from src.repository.search_results import (
     SourceTypeEnum,
 )
 from src.repository.search_sessions import save_search_session_with_results
-from src.retrieval.search_result import SearchResult
+from src.retrieval.search_result import SearchResult, SearchResultMetadata
 
 logger = logging.getLogger(__name__)
 
@@ -68,11 +68,13 @@ def search_vector(
         and results_knowledge["metadatas"]
         and results_knowledge["distances"]
     ):
-        for doc, meta, distance in zip(
-            results_knowledge["documents"][0],
-            results_knowledge["metadatas"][0],
-            results_knowledge["distances"][0],
-            strict=True,
+        for index, (doc, meta, distance) in enumerate(
+            zip(
+                results_knowledge["documents"][0],
+                results_knowledge["metadatas"][0],
+                results_knowledge["distances"][0],
+                strict=True,
+            )
         ):
             document_id = meta.get("document_id")
             if not isinstance(document_id, int):
@@ -80,6 +82,12 @@ def search_vector(
             document_chunk_id = meta.get("document_chunk_id")
             if not isinstance(document_chunk_id, int):
                 document_chunk_id = None
+            file_name = meta.get("file_name")
+            chunk_hash = meta.get("chunk_hash")
+            if file_name is not None and not isinstance(file_name, str):
+                continue
+            if chunk_hash is not None and not isinstance(chunk_hash, str):
+                continue
             search_result.append(
                 SearchResult(
                     doc,
@@ -90,6 +98,17 @@ def search_vector(
                     SourceTypeEnum.CHROMA_KNOWLEDGE,
                     RetrievalTypeEnum.VECTOR,
                     raw_score=distance,
+                    metadata=SearchResultMetadata(
+                        knowledge_unit_id=(
+                            results_knowledge["ids"][0][index]
+                            if results_knowledge.get("ids")
+                            else None
+                        ),
+                        document_id=document_id,
+                        document_chunk_id=document_chunk_id,
+                        file_name=file_name,
+                        chunk_hash=chunk_hash,
+                    ),
                 )
             )
             rank += 1

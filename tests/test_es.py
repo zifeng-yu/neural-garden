@@ -16,6 +16,7 @@ from src.es import ingest
 from src.es.index import INDEX_MAPPING, create_index
 from src.repository.create_table import create_tables
 from src.retrieval import es_search as search
+from src.retrieval.search_result import SearchResultMetadata
 
 
 @pytest.fixture(autouse=True)
@@ -283,6 +284,8 @@ def test_bm25_preserves_es_rank_and_never_creates_index(monkeypatch):
                         "document_id": 1,
                         "document_chunk_id": chunk_id,
                         "retrieval_text": f"chunk-{chunk_id}",
+                        "knowledge_unit_id": str(chunk_id),
+                        "chunk_hash": f"hash-{chunk_id}",
                     },
                 }
                 for chunk_id, score in [(11, 3.0), (10, 1.0)]
@@ -296,6 +299,12 @@ def test_bm25_preserves_es_rank_and_never_creates_index(monkeypatch):
         (10, 2, 1.0),
     ]
     assert client.search.call_args.kwargs["index"] == "test-ku"
+    assert hits[0].metadata == SearchResultMetadata(
+        document_id=1,
+        document_chunk_id=11,
+        knowledge_unit_id="11",
+        chunk_hash="hash-11",
+    )
     assert client.search.call_args.kwargs["sort"] == [
         {"_score": "desc"},
         {"knowledge_unit_id": "asc"},

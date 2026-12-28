@@ -305,6 +305,7 @@ def _assember_searchResult_list(
                 SourceTypeEnum.GRAPH_KNOWLEDGE,
                 RetrievalTypeEnum.GRAPH,
                 None,
+                metadata=hit.get("metadata"),
             )
         )
     return result_list

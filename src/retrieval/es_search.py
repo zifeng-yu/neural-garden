@@ -5,7 +5,7 @@ from src.es.client import get_es_client
 from src.es.index import validate_index_name
 from src.repository.search_results import RetrievalTypeEnum, SourceTypeEnum
 from src.repository.search_sessions import save_search_session_with_results
-from src.retrieval.search_result import SearchResult
+from src.retrieval.search_result import SearchResult, SearchResultMetadata
 
 
 def search_bm25(
@@ -39,6 +39,16 @@ def search_bm25(
             rank=rank,
             source_type=SourceTypeEnum.ES_KNOWLEDGE,
             retrieval_type=RetrievalTypeEnum.KEYWORD,
+            metadata=SearchResultMetadata(
+                knowledge_unit_id=(
+                    str(hit["_source"]["knowledge_unit_id"])
+                    if hit["_source"].get("knowledge_unit_id") is not None
+                    else None
+                ),
+                document_id=hit["_source"]["document_id"],
+                document_chunk_id=hit["_source"]["document_chunk_id"],
+                chunk_hash=hit["_source"].get("chunk_hash"),
+            ),
         )
         for rank, hit in enumerate(result["hits"]["hits"], start=1)
     ]

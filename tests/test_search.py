@@ -11,6 +11,7 @@ import src.retrieval.chroma_search as search_module
 from src.repository import search_sessions
 from src.repository.create_table import create_tables
 from src.repository.search_results import RetrievalTypeEnum, SourceTypeEnum
+from src.retrieval.search_result import SearchResultMetadata
 
 
 @pytest.fixture
@@ -71,6 +72,9 @@ def test_search_returns_ranked_results(search_dependencies):
     assert first.score == pytest.approx(0.9)
     assert first.raw_score == 0.1
     assert first.rank == 1
+    assert first.metadata == SearchResultMetadata(
+        document_id=11, document_chunk_id=101, knowledge_unit_id="knowledge-1"
+    )
     assert first.source_type == SourceTypeEnum.CHROMA_KNOWLEDGE.value
     assert first.retrieval_type == RetrievalTypeEnum.VECTOR.value
     assert results[1].score == pytest.approx(0.7)
@@ -93,6 +97,20 @@ def test_search_does_not_open_database_when_save_session_is_false(
     assert len(search_module.search_vector("测试查询", save_session=False)) == 2
     assert read_history(search_dependencies) == ([], [])
     assert not (search_dependencies.database.parent / "missing").exists()
+
+
+def test_invalid_metadata_does_not_shift_remaining_knowledge_unit_ids(
+    search_dependencies,
+):
+    search_dependencies.collection.query.return_value["metadatas"][0][0][
+        "file_name"
+    ] = 42
+    results = search_module.search_vector("测试查询", save_session=False)
+    assert len(results) == 1
+    assert results[0].rank == 1
+    assert results[0].metadata == SearchResultMetadata(
+        knowledge_unit_id="knowledge-2", document_id=22, document_chunk_id=202
+    )
 
 
 def test_search_persists_session_and_results(search_dependencies):
