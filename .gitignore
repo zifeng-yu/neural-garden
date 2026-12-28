@@ -4,6 +4,7 @@ __pycache__/
 *$py.class
 *.so
 .Python
+.venv/
 env/
 venv/
 ENV/
@@ -13,7 +14,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
@@ -23,8 +24,11 @@ wheels/
 .installed.cfg
 *.egg
 
-# 环境变量（敏感信息）
+# 本机环境配置，仅提交模板与前端固定演示配置
 .env
+.env.*
+!.env.example
+!/frontend/.env.mock
 
 # IDE
 .vscode/
@@ -37,27 +41,31 @@ wheels/
 .DS_Store
 Thumbs.db
 
-# 向量数据库（自动生成的数据）
-data/pilot/
-data/chroma/
-data/*.db
-data/*.sqlite
+# 本机原文、附件、索引、数据库和备份
+/data/
 
 # 日志
+/logs/
 *.log
-# 评估所需的历史指标 Agent 日志
-!evaluation/usage-metrics-agent/results/archived-logs/*.log
+*.log.[0-9]*
+# 仅保留评估已引用的三份历史样本
+!/evaluation/usage-metrics-agent/results/archived-logs/01-followup.log
+!/evaluation/usage-metrics-agent/results/archived-logs/02-clarify.log
+!/evaluation/usage-metrics-agent/results/archived-logs/03-ng-data.log
 
-# 教程文档（存储在父目录，不提交到仓库）
-tutorials/*.md
+# 现行接口文档随代码维护，个人资料、历史需求和学习笔记留在本机
+/docs/*
+!/docs/BACKEND-API-PLAN-V5.md
+!/docs/FRONTEND-API-INTEGRATION-V5.md
+!/docs/fastapi-api-guide.md
+/tutorials/
 
 # llm相关原理
 llm/
 
-# sqlite
-data/sqlite
-
 # 测试
+.mypy_cache/
+.ruff_cache/
 .coverage
 .coverage.*
 htmlcov/

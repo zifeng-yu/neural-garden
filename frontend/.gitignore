@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+
+# 本机验收报告、截图与请求记录。保留测试脚本、固定样例和用例对照。
+/qa/**/*.jpg
+/qa/**/*.png
+/qa/**/*.json
+/qa/**/*-20??????.md
+!/qa/coverage-20261016.md
