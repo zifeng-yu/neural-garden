@@ -155,13 +155,13 @@ def process_file(content_hash: str, file_name_hash: str, source: str) -> str:
         if file_result.content_hash == content_hash:
             return "skip"
         document_id = file_result.id
-        # 1. 删除 relation evidence，并清理已经没有 evidence 的 relation
+        # 删除旧证据前记录关系 ID，以便清理不再有证据的关系。
         relation_evidence_dos = query_by_document_id_relation_evidence(document_id)
         relation_ids = {x.relation_id for x in relation_evidence_dos}
-        #  删除 knowledge unit 的 Chroma 数据 提前数据准备
+        # SQLite 事务提交后再删除对应的 Chroma 向量。
         know_unit_do_list = query_by_document_id_chunk_knowledge_units(document_id)
         know_unit_do_ids = [str(x.id) for x in know_unit_do_list]
-        # 3. 删除不再被其他 document 使用的 concept 的 Chroma数据 提前数据准备
+        # 保留其他文档仍在使用的概念向量。
         documents_concepts_do_list = query_by_document_id_chunk_concetps(document_id)
         documents_concepts_do_normalized_concetps_list = [
             x.normalized_concept for x in documents_concepts_do_list
@@ -272,21 +272,13 @@ def process_file(content_hash: str, file_name_hash: str, source: str) -> str:
 
 
 def index_file(file_path: str):
-    """
-    将单个文件导入 Chroma 向量库
-
-    Args:
-        file_path: Markdown 文件路径
-        persist_dir: Chroma 持久化目录
-    """
-    # 读取文件
+    """按文件名与内容哈希判断是否更新，并写入 SQLite、Chroma 和关系证据。"""
     content = load_document(file_path)
     source = os.path.basename(file_path)
 
     with index_stage(logger, "document", source=source) as document_stats:
         logger.info(f"📄 正在索引：{source}")
 
-        # 2. 查询是否有记录
         file_name_hash = hash(source)
         content_hash = hash(content)
         action = process_file(content_hash, file_name_hash, source)
@@ -295,18 +287,14 @@ def index_file(file_path: str):
         if action != "need_del" and action != "need_new":
             return
 
-        # 1. docDO
         insert_doc = InsertDoc(source, file_name_hash, content_hash)
-        # 2. chunk
         chunks = markdown_spilt(content)
         if chunks is None:
             return
         logger.info("Document chunks source=%s chunks=%d", source, len(chunks))
-        # 组insert对象
         insert_chunks = []
         split_no = 1
         for chunk in chunks:
-            # 3 获取知识单元 - 这里从chunk来获取
             with index_stage(
                 logger, "knowledge_extract", chunk_no=split_no, chars=len(chunk)
             ) as stats:
@@ -330,7 +318,6 @@ def index_file(file_path: str):
                 knowledgeUnit.keywords,
                 knowledgeUnit.to_embedding_text(),
             )
-            # 4 concept
             with index_stage(
                 logger, "concept_extract", chunk_no=insert_chunk.split_no
             ) as stats:
@@ -352,11 +339,9 @@ def index_file(file_path: str):
             len(insert_chunks) - document_stats["knowledge"]
         )
         logger.info(f"归一前 数据 {[a.concepts for a in insert_chunks]}")
-        # 文档内部概念聚集（归一）
         with index_stage(logger, "normalize_internal"):
             concept_clustering_in_document(insert_chunks)
         logger.info(f"内部归一后 数据 {[a.concepts for a in insert_chunks]}")
-        # 文档外部概念聚聚（归一）
         with index_stage(logger, "normalize_external"):
             normalized_concept(insert_chunks)
         logger.info(f"外部归一后 数据 {[a.concepts for a in insert_chunks]}")
@@ -371,7 +356,6 @@ def index_file(file_path: str):
         with index_stage(
             logger, "knowledge_vectors", saved=0, missing=0
         ) as vector_stats:
-            # 保存knowledgeUnit chromaDB
             if "knowledge_unit_ids" in save_db_result:
                 knowledgeUnit_ids = save_db_result["knowledge_unit_ids"]
                 knowledgeUnit_list = query_by_ids_knowunit(knowledgeUnit_ids)
@@ -402,7 +386,6 @@ def index_file(file_path: str):
                         )
                         vector_stats["saved"] += 1
         with index_stage(logger, "concept_vectors", saved=0, missing=0) as vector_stats:
-            # 保存 concept chromaDB
             if "document_id" in save_db_result:
                 documentDO = query_by_id_document(save_db_result["document_id"])
                 if documentDO:
@@ -434,7 +417,6 @@ def index_file(file_path: str):
         log_knowledgeUnit_collection_size()
 
         with index_stage(logger, "relations"):
-            # 建立chunk内部概念连接
             if "chunk_ids" in save_db_result:
                 chunks_do = query_by_id_chunks(save_db_result["chunk_ids"])
                 if chunks_do:
@@ -487,13 +469,7 @@ def index_file(file_path: str):
 
 
 def index_directory(dir_path: str):
-    """
-    批量索引目录下所有 .md 文件
-
-    Args:
-        dir_path: 目录路径
-        persist_dir: Chroma 持久化目录
-    """
+    """依次处理目录直属的 .md 文件，不递归遍历子目录。"""
     md_files = [f for f in os.listdir(dir_path) if f.endswith(".md")]
 
     if not md_files:
