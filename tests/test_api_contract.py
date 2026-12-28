@@ -5,14 +5,28 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-import src.api as api
+import src.application.app as api
+from src.application.graph_api import graph_aggregate
+from src.application.search_api import search_service
 
 
 @pytest.fixture
 def env(monkeypatch):
     monkeypatch.setattr(api, "setup_logging", Mock())
+    monkeypatch.setattr(
+        graph_aggregate,
+        "load_graph_data",
+        Mock(
+            return_value={
+                "documents": [],
+                "mentions": [],
+                "relations": [],
+                "version": "g-test",
+            }
+        ),
+    )
     backend = Mock()
-    monkeypatch.setattr(api, "run_answer", backend)
+    monkeypatch.setattr(search_service, "answer_question", backend)
     with TestClient(api.app) as client:
         yield client, backend
 
@@ -25,7 +39,7 @@ def test_health(env):
 
 def test_normal_contract(env):
     client, backend = env
-    payload = {
+    payload: dict = {
         "status": "answered",
         "claims": [{"text": "Supported answer", "source_ids": ["S2"]}],
         "sources": [
@@ -45,6 +59,13 @@ def test_normal_contract(env):
             },
         ],
     }
+    for source in payload["sources"]:
+        source.update(
+            title="资料标题",
+            document_identity="identity",
+            document_version="version",
+            anchor="",
+        )
     backend.return_value = payload
     response = client.post("/answers", json={"question": "  question  ", "top_k": 2})
     assert response.status_code == 200, response.text

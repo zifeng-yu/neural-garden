@@ -5,13 +5,27 @@ from unittest.mock import Mock
 from fastapi.testclient import TestClient
 from pytest import MonkeyPatch
 
-import src.api as api
+import src.application.app as api
+from src.application.graph_api import graph_aggregate
+from src.application.search_api import search_service
 
 
 def test_rejects_float_top_k(monkeypatch: MonkeyPatch):
     monkeypatch.setattr(api, "setup_logging", Mock())
+    monkeypatch.setattr(
+        graph_aggregate,
+        "load_graph_data",
+        Mock(
+            return_value={
+                "documents": [],
+                "mentions": [],
+                "relations": [],
+                "version": "g-test",
+            }
+        ),
+    )
     backend = Mock()
-    monkeypatch.setattr(api, "run_answer", backend)
+    monkeypatch.setattr(search_service, "answer_question", backend)
     with TestClient(api.app) as client:
         response = client.post("/answers", json={"question": "我的问题", "top_k": 1.0})
         assert response.status_code == 422
@@ -20,9 +34,21 @@ def test_rejects_float_top_k(monkeypatch: MonkeyPatch):
 
 def test_preserves_citation_data(monkeypatch: MonkeyPatch):
     monkeypatch.setattr(api, "setup_logging", Mock())
+    monkeypatch.setattr(
+        graph_aggregate,
+        "load_graph_data",
+        Mock(
+            return_value={
+                "documents": [],
+                "mentions": [],
+                "relations": [],
+                "version": "g-test",
+            }
+        ),
+    )
     backend = Mock()
-    monkeypatch.setattr(api, "run_answer", backend)
-    payload = {
+    monkeypatch.setattr(search_service, "answer_question", backend)
+    payload: dict = {
         "status": "answered",
         "claims": [{"text": "访客可以提前三天预约。", "source_ids": ["S2"]}],
         "sources": [
@@ -42,6 +68,13 @@ def test_preserves_citation_data(monkeypatch: MonkeyPatch):
             },
         ],
     }
+    for source in payload["sources"]:
+        source.update(
+            title="资料标题",
+            document_identity="identity",
+            document_version="version",
+            anchor="",
+        )
     backend.return_value = payload
     with TestClient(api.app) as client:
         response = client.post(
@@ -50,8 +83,3 @@ def test_preserves_citation_data(monkeypatch: MonkeyPatch):
         )
         assert response.status_code == 200
         assert response.json() == payload
-
-
-# 最后再说明：当前同步调用在哪个线程执行，换成async def直接调用会有什么影响。
-# 当前同步调用在 Python 线程中执行，FastAPI 使用线程池运行同步 def 端点。
-# 换成async def 会阻塞线程，阻塞其他请求进入。因为调用模型、访问数据库都是同步api
